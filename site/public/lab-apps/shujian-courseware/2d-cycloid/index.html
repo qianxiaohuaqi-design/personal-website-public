@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>摆线切线、法线与密切曲率圆 - edulab</title>
+    <!-- Tailwind 现代排版 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX 公式渲染 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+    <style>
+        body { background-color: #f8fafc; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .katex { font-size: 1.02em; }
+        @media (max-width: 1023px) {
+            #solution-panel { order: 1; }
+            .parameter-panel { display: flex; flex-direction: column; }
+            .parameter-slider { order: 1; margin: 1rem 0 0; }
+            #t-slider { min-height: 14px; }
+            main > div:first-child { flex-wrap: wrap; gap: 8px; }
+            main > div:first-child button { white-space: nowrap; min-height: 32px; }
+        }
+    </style>
+</head>
+<body class="min-h-screen lg:h-screen text-slate-800 lg:overflow-hidden select-none">
+
+    <div class="flex flex-col lg:flex-row gap-3 p-3 min-h-screen lg:h-screen lg:overflow-hidden">
+
+        <!-- ===== 左栏：题目 + 交互控制台 ===== -->
+        <aside class="w-full lg:w-[350px] flex-shrink-0 flex flex-col gap-3 lg:overflow-hidden">
+            <!-- 题目卡片 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-300 p-5 flex-shrink-0">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 微积分 · 微分几何
+                    </span>
+                    <span class="text-xs font-mono text-slate-400">edulab · 交互课件</span>
+                </div>
+                <h2 class="text-lg font-bold text-slate-900 mb-2">摆线的切线、法线与曲率圆</h2>
+                <div class="text-slate-600 text-sm leading-relaxed space-y-2">
+                    <p>已知滚轮半径为 2 的摆线参数方程为：</p>
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl py-2 px-3 text-center my-2 font-serif text-sm">
+                        $$ \begin{cases} x = 2(t - \sin t) \\ y = 2(1 - \cos t) \end{cases} $$
+                    </div>
+                    <ul class="list-decimal pl-5 text-xs text-slate-600 space-y-1">
+                        <li>求 $t = \frac{\pi}{2}$ 点处的切线与法线方程；</li>
+                        <li>求该点处的曲率 $K$ 及曲率半径 $R$；</li>
+                        <li>求曲率圆（密切圆）方程并观察二阶密切吻合。</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 控制台卡片 -->
+            <div class="parameter-panel bg-white rounded-2xl shadow-sm border border-slate-300 p-5 lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2 mb-3">
+                    <span class="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-pulse"></span>
+                    <span>动态控制台 · 密切圆追踪</span>
+                </h3>
+
+                <!-- 参数滑块 -->
+                <div class="mb-4 parameter-slider">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <label for="t-slider" class="text-xs font-semibold text-slate-600">参数 $t$ (弧度)</label>
+                        <span id="param-val" class="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-md text-xs font-mono font-bold border border-emerald-100">t = 1.57 rad (π/2)</span>
+                    </div>
+                    <input type="range" id="t-slider" min="0.30" max="5.98" step="0.01" value="1.57" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600 focus:outline-none">
+                    <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-mono">
+                        <span>t ≈ 0.3</span>
+                        <span>t = π (3.14)</span>
+                        <span>t ≈ 2π (6.0)</span>
+                    </div>
+                </div>
+
+                <!-- 预设特殊点 -->
+                <div class="mb-4">
+                    <span class="block text-xs font-semibold text-slate-500 mb-2">快捷定位关键几何点：</span>
+                    <div class="flex flex-wrap gap-1.5 text-xs">
+                        <button onclick="setT(Math.PI/2)" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg transition-colors flex items-center gap-1 font-bold">
+                            <span>🎯</span> t = π/2 (题目所求)
+                        </button>
+                        <button onclick="setT(Math.PI)" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg transition-colors font-medium">
+                            <span>🏔️</span> t = π (拱顶最高点)
+                        </button>
+                        <button onclick="setT(Math.PI/3)" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors font-medium">
+                            <span>⚡</span> t = π/3
+                        </button>
+                        <button onclick="setT(5*Math.PI/3)" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors font-medium">
+                            <span>⚡</span> t = 5π/3
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 实时几何量读数 -->
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 space-y-2 text-xs font-mono text-slate-700">
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500">切点坐标 P(x, y):</span>
+                        <span id="readout-p" class="font-bold text-slate-800">(1.14, 2.00)</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500">切线斜率 k_t:</span>
+                        <span id="readout-kt" class="font-bold text-amber-600">1.0000</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500">法线斜率 k_n:</span>
+                        <span id="readout-kn" class="font-bold text-rose-600">-1.0000</span>
+                    </div>
+                    <div class="h-px bg-slate-200"></div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500">曲率 K:</span>
+                        <span id="readout-k" class="font-bold text-indigo-600 font-mono">0.1768 (√2/8)</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500">曲率半径 R = 1/K:</span>
+                        <span id="readout-r" class="font-bold text-emerald-600 font-mono">5.6569 (4√2)</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500">曲率圆心 C(x_c, y_c):</span>
+                        <span id="readout-c" class="font-bold text-purple-700 font-mono">(5.14, -2.00)</span>
+                    </div>
+                </div>
+
+                <!-- 二阶密切贴合指示条 -->
+                <div class="mt-4 border-t border-slate-100 pt-3">
+                    <div class="flex justify-between text-[11px] text-slate-500 mb-1">
+                        <span>密切圆局部贴合阶数:</span>
+                        <span class="font-bold text-emerald-700">2 阶密切接触 (无穿透)</span>
+                    </div>
+                    <div class="relative w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                        <div class="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-indigo-500 rounded-full w-full"></div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ===== 中栏：分步解析 ===== -->
+        <section id="solution-panel" class="w-full lg:w-[380px] flex-shrink-0 lg:overflow-y-auto bg-white rounded-2xl shadow-sm border border-slate-300 p-5 space-y-4 transition-[width] duration-300">
+            <div id="sol-header" class="flex items-center justify-between pb-2 border-b border-slate-100">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 bg-emerald-500 rounded-full"></span>
+                    <span>严密数学推导与分步解析</span>
+                </h3>
+                <button id="toggle-solution" type="button" title="收起/展开解析" class="w-7 h-7 flex items-center justify-center rounded-lg border border-slate-300 bg-slate-50 text-slate-500 hover:bg-emerald-50 hover:text-emerald-600 transition-colors cursor-pointer">
+                    <svg id="sol-chevron" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+            </div>
+
+            <div id="solution-body" class="space-y-4 text-xs md:text-sm text-slate-600 leading-relaxed">
+                <!-- 步骤 1 -->
+                <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-3.5 space-y-2">
+                    <div class="flex items-center gap-2 text-emerald-800 font-bold text-sm">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs">1</span>
+                        <span>求切点坐标与切线、法线方程</span>
+                    </div>
+                    <p>将 $t = \frac{\pi}{2}$ 代入参数方程：</p>
+                    <div class="bg-white py-1.5 px-3 rounded-lg border border-slate-200 text-center font-mono">
+                        $$ x\left(\frac{\pi}{2}\right) = 2\left(\frac{\pi}{2} - 1\right) = \pi - 2 $$
+                        $$ y\left(\frac{\pi}{2}\right) = 2(1 - 0) = 2 $$
+                    </div>
+                    <p>对参数 $t$ 求一阶导数：</p>
+                    <p class="text-center">$$ x'(t) = 2(1 - \cos t) \implies x'\left(\frac{\pi}{2}\right) = 2 $$</p>
+                    <p class="text-center">$$ y'(t) = 2\sin t \implies y'\left(\frac{\pi}{2}\right) = 2 $$</p>
+                    <p>由参数式求导法则得切线斜率：</p>
+                    <p class="text-center font-bold text-slate-800">$$ k_t = \frac{y'}{x'} = \frac{2}{2} = 1 $$</p>
+                    <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                        <li><strong>切线方程</strong>：$y - 2 = 1\cdot [x - (\pi - 2)] \implies y = x - \pi + 4$ (即 $x - y - \pi + 4 = 0$)</li>
+                        <li><strong>法线方程</strong>：法线斜率 $k_n = -1$，得 $y - 2 = -1\cdot [x - (\pi - 2)] \implies y = -x + \pi$ (即 $x + y - \pi = 0$)</li>
+                    </ul>
+                </div>
+
+                <!-- 步骤 2 -->
+                <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-3.5 space-y-2">
+                    <div class="flex items-center gap-2 text-emerald-800 font-bold text-sm">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs">2</span>
+                        <span>计算曲率 K 及曲率半径 R</span>
+                    </div>
+                    <p>求参数方程的二阶导数：</p>
+                    <p class="text-center">$$ x''(t) = 2\sin t \implies x''\left(\frac{\pi}{2}\right) = 2 $$</p>
+                    <p class="text-center">$$ y''(t) = 2\cos t \implies y''\left(\frac{\pi}{2}\right) = 0 $$</p>
+                    <p>参数曲线曲率计算公式为：</p>
+                    <div class="bg-white py-2 px-3 rounded-lg border border-slate-200 text-center font-mono">
+                        $$ K = \frac{|x' y'' - y' x''|}{(x'^2 + y'^2)^{3/2}} $$
+                    </div>
+                    <p>代入数值：$|2\times 0 - 2\times 2| = 4$，$x'^2 + y'^2 = 2^2 + 2^2 = 8$：</p>
+                    <p class="text-center font-bold text-indigo-700 text-sm">
+                        $$ K = \frac{4}{8^{3/2}} = \frac{4}{16\sqrt{2}} = \frac{\sqrt{2}}{8} $$
+                    </p>
+                    <p>故曲率半径为曲率的倒数：</p>
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2 text-emerald-900 font-bold text-xs flex justify-between">
+                        <span>曲率半径 R：</span>
+                        <span class="text-sm">R = \dfrac{1}{K} = 4\sqrt{2} \approx 5.6569</span>
+                    </div>
+                </div>
+
+                <!-- 步骤 3 -->
+                <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-3.5 space-y-2">
+                    <div class="flex items-center gap-2 text-emerald-800 font-bold text-sm">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs">3</span>
+                        <span>求曲率圆（密切圆）方程</span>
+                    </div>
+                    <p>曲率中心 $(x_c, y_c)$ 位于凹侧的法线上，按曲率中心计算公式：</p>
+                    <div class="bg-white py-1.5 px-3 rounded-lg border border-slate-200 text-center font-mono">
+                        $$ x_c = x - y'\frac{x'^2 + y'^2}{x'y'' - y'x''} = (\pi - 2) - 2\frac{8}{-4} = \pi + 2 $$
+                        $$ y_c = y + x'\frac{x'^2 + y'^2}{x'y'' - y'x''} = 2 + 2\frac{8}{-4} = -2 $$
+                    </div>
+                    <p>曲率中心为 $C(\pi + 2, -2)$，半径 $R = 4\sqrt{2} \implies R^2 = 32$。</p>
+                    <div class="bg-purple-50 border border-purple-200 rounded-lg p-2 text-purple-900 font-bold text-xs">
+                        曲率圆标准方程：$$ (x - (\pi + 2))^2 + (y + 2)^2 = 32 $$
+                    </div>
+                </div>
+
+                <!-- 步骤 4 -->
+                <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-3.5 space-y-2">
+                    <div class="flex items-center gap-2 text-emerald-800 font-bold text-sm">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs">4</span>
+                        <span>密切圆的二阶吻合几何特性</span>
+                    </div>
+                    <p>密切圆在切点处与曲线不仅<strong>位置相同、切线重合（一阶接触）</strong>，而且<strong>曲率及凹向完全相同（二阶接触）</strong>。</p>
+                    <p>在摆线任意点处，曲率半径均满足极优美的几何恒等式：</p>
+                    <p class="text-center font-bold text-slate-800">$$ R = 4\left|\sin\frac{t}{2}\right| = 2\sqrt{2y} $$</p>
+                    <p>即曲率半径恰好正比于切点高度平方根！</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== 右栏：动态几何画板 ===== -->
+        <main class="w-full lg:flex-1 min-w-0 bg-white rounded-2xl shadow-sm border border-slate-300 p-5 flex flex-col lg:overflow-hidden">
+            <div class="flex justify-between items-center mb-3 flex-shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path></svg>
+                    </span>
+                    <h3 class="text-base font-bold text-slate-900">2D 几何画板 · 摆线密切圆动画</h3>
+                    <span class="text-xs text-slate-400 ml-1 hidden sm:inline">(可滚轮缩放、拖动画布)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="zoom(1.2)" class="px-2 py-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors">放大 +</button>
+                    <button onclick="zoom(0.8)" class="px-2 py-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors">缩小 -</button>
+                    <button onclick="resetPlot()" class="px-2 py-1 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg transition-colors">复位</button>
+                </div>
+            </div>
+
+            <!-- 画板容器 -->
+            <div class="relative flex-grow min-h-[380px] lg:min-h-0 bg-slate-950 rounded-xl overflow-hidden shadow-inner flex items-center justify-center border border-slate-800">
+                <canvas id="geometry-canvas" class="absolute inset-0 w-full h-full cursor-crosshair"></canvas>
+                <canvas id="draw-canvas" class="absolute inset-0 w-full h-full" style="pointer-events:none; touch-action:none;"></canvas>
+
+                <!-- 图例悬浮条 -->
+                <div class="absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-2.5 bg-slate-900/90 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-700/80 text-[11px] text-slate-300 shadow-lg">
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3.5 h-1 bg-cyan-400 rounded-full inline-block"></span> 摆线拱弧
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3.5 h-0.5 border-t-2 border-amber-400 inline-block"></span> 切线
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3.5 h-0.5 border-t-2 border-rose-400 inline-block"></span> 法线
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full border-2 border-emerald-400 inline-block"></span> 密切曲率圆
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-purple-400 inline-block"></span> 曲率中心 C
+                    </span>
+                </div>
+
+                <!-- 涂鸦画笔工具栏 -->
+                <div class="absolute top-3 right-3 z-10 flex items-center gap-1 bg-slate-900/90 backdrop-blur-md p-1 rounded-xl border border-slate-700/80 shadow-lg">
+                    <button id="pen-btn" type="button" title="画笔草稿" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-700 hover:text-white transition-colors cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 20h9"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+                    </button>
+                    <button id="eraser-btn" type="button" title="橡皮擦" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-700 hover:text-white transition-colors cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m7 21-4.3-4.3a1.7 1.7 0 0 1 0-2.4l9.6-9.6a1.7 1.7 0 0 1 2.4 0l5.6 5.6a1.7 1.7 0 0 1 0 2.4L13 21"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M22 21H7M5 11l8 8"/></svg>
+                    </button>
+                    <button id="clear-btn" type="button" title="清空草稿" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-300 hover:bg-red-500/80 hover:text-white transition-colors cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 交互脚本与 Canvas 几何引擎 -->
+    <script>
+        let curT = Math.PI / 2;
+        let view = { xRange: [-3, 14], yRange: [-8, 7] };
+
+        const slider = document.getElementById('t-slider');
+        const paramVal = document.getElementById('param-val');
+        const readoutP = document.getElementById('readout-p');
+        const readoutKt = document.getElementById('readout-kt');
+        const readoutKn = document.getElementById('readout-kn');
+        const readoutK = document.getElementById('readout-k');
+        const readoutR = document.getElementById('readout-r');
+        const readoutC = document.getElementById('readout-c');
+
+        function setT(t) {
+            curT = t;
+            slider.value = t;
+            update();
+        }
+
+        slider.addEventListener('input', (e) => {
+            curT = parseFloat(e.target.value);
+            update();
+        });
+
+        // 几何核心计算
+        function getGeom(t) {
+            const x = 2 * (t - Math.sin(t));
+            const y = 2 * (1 - Math.cos(t));
+            const dx = 2 * (1 - Math.cos(t));
+            const dy = 2 * Math.sin(t);
+            const ddx = 2 * Math.sin(t);
+            const ddy = 2 * Math.cos(t);
+
+            const kt = Math.abs(dx) < 1e-6 ? 999999 : dy / dx;
+            const kn = Math.abs(dy) < 1e-6 ? 999999 : -dx / dy;
+
+            const cross = dx * ddy - dy * ddx;
+            const speedSq = dx * dx + dy * dy;
+            const K = Math.abs(cross) / Math.pow(speedSq, 1.5);
+            const R = 1 / K;
+
+            // 曲率中心
+            const xc = x - dy * speedSq / cross;
+            const yc = y + dx * speedSq / cross;
+
+            return { x, y, dx, dy, kt, kn, K, R, xc, yc };
+        }
+
+        function update() {
+            paramVal.innerText = `t = ${curT.toFixed(2)} rad` + (Math.abs(curT - Math.PI/2) < 0.02 ? ' (π/2)' : Math.abs(curT - Math.PI) < 0.02 ? ' (π)' : '');
+            const g = getGeom(curT);
+
+            readoutP.innerText = `(${g.x.toFixed(2)}, ${g.y.toFixed(2)})`;
+            readoutKt.innerText = Math.abs(g.kt) > 1000 ? '垂直 (∞)' : g.kt.toFixed(4);
+            readoutKn.innerText = Math.abs(g.kn) > 1000 ? '垂直 (∞)' : g.kn.toFixed(4);
+            readoutK.innerText = `${g.K.toFixed(4)}` + (Math.abs(curT - Math.PI/2) < 0.02 ? ' (√2/8)' : '');
+            readoutR.innerText = `${g.R.toFixed(4)}` + (Math.abs(curT - Math.PI/2) < 0.02 ? ' (4√2)' : '');
+            readoutC.innerText = `(${g.xc.toFixed(2)}, ${g.yc.toFixed(2)})`;
+
+            renderScene();
+        }
+
+        // ===================== Canvas 几何画板 =====================
+        const canvas = document.getElementById('geometry-canvas');
+        const ctx = canvas.getContext('2d');
+        let scale = 40, offX = 0, offY = 0, cssW = 0, cssH = 0;
+
+        const SX = x => offX + x * scale;
+        const SY = y => offY - y * scale;
+        const IX = sx => (sx - offX) / scale;
+        const IY = sy => (offY - sy) / scale;
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            canvas.style.width = rect.width + 'px';
+            canvas.style.height = rect.height + 'px';
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(dpr, dpr);
+            cssW = rect.width;
+            cssH = rect.height;
+
+            const spanX = view.xRange[1] - view.xRange[0];
+            const spanY = view.yRange[1] - view.yRange[0];
+            scale = Math.min((rect.width - 40) / spanX, (rect.height - 40) / spanY);
+            offX = rect.width / 2 - ((view.xRange[0] + view.xRange[1]) / 2) * scale;
+            offY = rect.height / 2 + ((view.yRange[0] + view.yRange[1]) / 2) * scale;
+
+            resizeDrawCanvas();
+            renderScene();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function renderScene() {
+            ctx.clearRect(0, 0, cssW, cssH);
+
+            // 1. 网格与坐标系
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 0.8;
+            const xMin = Math.floor(IX(0)), xMax = Math.ceil(IX(cssW));
+            const yMin = Math.floor(IY(cssH)), yMax = Math.ceil(IY(0));
+
+            for (let x = xMin; x <= xMax; x++) {
+                ctx.beginPath(); ctx.moveTo(SX(x), 0); ctx.lineTo(SX(x), cssH); ctx.stroke();
+            }
+            for (let y = yMin; y <= yMax; y++) {
+                ctx.beginPath(); ctx.moveTo(0, SY(y)); ctx.lineTo(cssW, SY(y)); ctx.stroke();
+            }
+
+            // 坐标轴
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(0, SY(0)); ctx.lineTo(cssW, SY(0)); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(SX(0), 0); ctx.lineTo(SX(0), cssH); ctx.stroke();
+
+            // 刻度
+            ctx.font = '11px monospace';
+            ctx.fillStyle = '#64748b';
+            for (let x = xMin; x <= xMax; x++) {
+                if (x === 0 || Math.abs(x) % 2 !== 0) continue;
+                ctx.fillText(x.toString(), SX(x) - 4, SY(0) + 14);
+            }
+            for (let y = yMin; y <= yMax; y++) {
+                if (y === 0 || Math.abs(y) % 2 !== 0) continue;
+                ctx.fillText(y.toString(), SX(0) + 6, SY(y) + 4);
+            }
+            ctx.font = 'italic 13px serif';
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillText('x', cssW - 16, SY(0) - 8);
+            ctx.fillText('y', SX(0) + 8, 16);
+            ctx.fillText('O', SX(0) - 14, SY(0) + 14);
+
+            // 2. 绘制完整摆线曲线 (t: 0 -> 2*PI, 以及前后部分)
+            ctx.save();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            let started = false;
+            for (let t = 0; t <= 2 * Math.PI + 0.05; t += 0.02) {
+                const px = 2 * (t - Math.sin(t));
+                const py = 2 * (1 - Math.cos(t));
+                if (!started) { ctx.moveTo(SX(px), SY(py)); started = true; }
+                else { ctx.lineTo(SX(px), SY(py)); }
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            // 滚轮基准线 y = 0
+            ctx.save();
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(SX(0), SY(4)); ctx.lineTo(SX(4 * Math.PI), SY(4)); ctx.stroke();
+            ctx.fillStyle = '#64748b';
+            ctx.font = '11px sans-serif';
+            ctx.fillText('拱顶高 y = 4 (t = π)', SX(2 * Math.PI) - 50, SY(4) - 8);
+            ctx.restore();
+
+            // 3. 当前动点几何量与密切圆
+            const g = getGeom(curT);
+            const sxP = SX(g.x), syP = SY(g.y);
+            const sxC = SX(g.xc), syC = SY(g.yc);
+            const sR = g.R * scale;
+
+            // (a) 曲率圆（密切圆）
+            ctx.save();
+            // 半透明填充
+            ctx.beginPath();
+            ctx.arc(sxC, syC, sR, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+            ctx.fill();
+            // 圆周线
+            ctx.lineWidth = 2.2;
+            ctx.strokeStyle = '#10b981';
+            ctx.stroke();
+
+            // 圆心与切点连线（曲率半径）
+            ctx.strokeStyle = '#a855f7';
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(sxP, syP);
+            ctx.lineTo(sxC, syC);
+            ctx.stroke();
+            ctx.restore();
+
+            // (b) 切线与法线
+            const lineLen = 9.0;
+            const normDir = Math.hypot(g.dx, g.dy);
+            const tx = g.dx / normDir, ty = g.dy / normDir;
+            const nx = -ty, ny = tx;
+
+            // 切线 (金黄色)
+            ctx.save();
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.moveTo(SX(g.x - tx * lineLen), SY(g.y - ty * lineLen));
+            ctx.lineTo(SX(g.x + tx * lineLen), SY(g.y + ty * lineLen));
+            ctx.stroke();
+
+            // 法线 (玫瑰红)
+            ctx.strokeStyle = '#f43f5e';
+            ctx.lineWidth = 1.8;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(SX(g.x - nx * lineLen), SY(g.y - ny * lineLen));
+            ctx.lineTo(SX(g.x + nx * lineLen), SY(g.y + ny * lineLen));
+            ctx.stroke();
+            ctx.restore();
+
+            // (c) 标出曲率中心 C
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(sxC, syC, 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#a855f7';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillStyle = '#d8b4fe';
+            ctx.fillText(`C(${g.xc.toFixed(2)}, ${g.yc.toFixed(2)})`, sxC + 8, syC + 16);
+            ctx.restore();
+
+            // (d) 标出切点 P
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(sxP, syP, 11, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(sxP, syP, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fillText(`P(${g.x.toFixed(2)}, ${g.y.toFixed(2)})`, sxP + 12, syP - 10);
+            ctx.restore();
+
+            // 特殊标记题目点 t = pi/2
+            const g0 = getGeom(Math.PI / 2);
+            const sx0 = SX(g0.x), sy0 = SY(g0.y);
+            ctx.save();
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(sx0, sy0, 8, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // 缩放与复位
+        function zoom(factor) {
+            const cx = (view.xRange[0] + view.xRange[1]) / 2;
+            const cy = (view.yRange[0] + view.yRange[1]) / 2;
+            const halfW = ((view.xRange[1] - view.xRange[0]) / 2) / factor;
+            const halfH = ((view.yRange[1] - view.yRange[0]) / 2) / factor;
+            view.xRange = [cx - halfW, cx + halfW];
+            view.yRange = [cy - halfH, cy + halfH];
+            resizeCanvas();
+        }
+
+        function resetPlot() {
+            view = { xRange: [-3, 14], yRange: [-8, 7] };
+            setT(Math.PI / 2);
+            resizeCanvas();
+        }
+
+        // 鼠标拖动画布与滚轮交互
+        let isDragging = false, dragStart = [0, 0];
+        canvas.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            dragStart = [e.clientX, e.clientY];
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            const dx = (e.clientX - dragStart[0]) / scale;
+            const dy = (e.clientY - dragStart[1]) / scale;
+            dragStart = [e.clientX, e.clientY];
+            view.xRange = [view.xRange[0] - dx, view.xRange[1] - dx];
+            view.yRange = [view.yRange[0] + dy, view.yRange[1] + dy];
+            resizeCanvas();
+        });
+        window.addEventListener('mouseup', () => { isDragging = false; });
+
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.15 : 0.85;
+            zoom(factor);
+        }, { passive: false });
+
+        // ===================== 涂鸦画板功能 =====================
+        const drawCanvas = document.getElementById('draw-canvas');
+        const drawCtx = drawCanvas.getContext('2d');
+        let drawMode = 'none';
+        let drawing = false, lastDrawPt = null;
+
+        function resizeDrawCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            drawCanvas.width = rect.width * dpr;
+            drawCanvas.height = rect.height * dpr;
+            drawCanvas.style.width = rect.width + 'px';
+            drawCanvas.style.height = rect.height + 'px';
+            drawCtx.setTransform(1, 0, 0, 1, 0, 0);
+            drawCtx.scale(dpr, dpr);
+        }
+
+        const penBtn = document.getElementById('pen-btn');
+        const eraserBtn = document.getElementById('eraser-btn');
+        const clearBtn = document.getElementById('clear-btn');
+
+        function setDrawMode(mode) {
+            drawMode = (drawMode === mode) ? 'none' : mode;
+            penBtn.className = "w-7 h-7 flex items-center justify-center rounded-lg transition-colors cursor-pointer " +
+                (drawMode === 'pen' ? "bg-emerald-600 text-white" : "text-slate-300 hover:bg-slate-700 hover:text-white");
+            eraserBtn.className = "w-7 h-7 flex items-center justify-center rounded-lg transition-colors cursor-pointer " +
+                (drawMode === 'eraser' ? "bg-amber-600 text-white" : "text-slate-300 hover:bg-slate-700 hover:text-white");
+
+            if (drawMode !== 'none') {
+                drawCanvas.style.pointerEvents = 'auto';
+            } else {
+                drawCanvas.style.pointerEvents = 'none';
+            }
+        }
+
+        penBtn.addEventListener('click', () => setDrawMode('pen'));
+        eraserBtn.addEventListener('click', () => setDrawMode('eraser'));
+        clearBtn.addEventListener('click', () => { drawCtx.clearRect(0, 0, cssW, cssH); });
+
+        drawCanvas.addEventListener('mousedown', (e) => {
+            if (drawMode === 'none') return;
+            drawing = true;
+            const rect = drawCanvas.getBoundingClientRect();
+            lastDrawPt = [e.clientX - rect.left, e.clientY - rect.top];
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!drawing || drawMode === 'none') return;
+            const rect = drawCanvas.getBoundingClientRect();
+            const curPt = [e.clientX - rect.left, e.clientY - rect.top];
+
+            drawCtx.beginPath();
+            drawCtx.moveTo(lastDrawPt[0], lastDrawPt[1]);
+            drawCtx.lineTo(curPt[0], curPt[1]);
+
+            if (drawMode === 'pen') {
+                drawCtx.strokeStyle = '#10b981';
+                drawCtx.lineWidth = 2.5;
+                drawCtx.lineCap = 'round';
+                drawCtx.globalCompositeOperation = 'source-over';
+                drawCtx.stroke();
+            } else if (drawMode === 'eraser') {
+                drawCtx.strokeStyle = 'rgba(0,0,0,1)';
+                drawCtx.lineWidth = 18;
+                drawCtx.lineCap = 'round';
+                drawCtx.globalCompositeOperation = 'destination-out';
+                drawCtx.stroke();
+            }
+            lastDrawPt = curPt;
+        });
+
+        window.addEventListener('mouseup', () => { drawing = false; });
+
+        // 折叠面板切换
+        const toggleBtn = document.getElementById('toggle-solution');
+        const solPanel = document.getElementById('solution-panel');
+        const solChevron = document.getElementById('sol-chevron');
+        let collapsed = false;
+
+        toggleBtn.addEventListener('click', () => {
+            collapsed = !collapsed;
+            if (collapsed) {
+                solPanel.classList.remove('lg:w-[380px]');
+                solPanel.classList.add('lg:w-[60px]', 'overflow-hidden');
+                document.getElementById('solution-body').classList.add('hidden');
+                solChevron.style.transform = 'rotate(180deg)';
+            } else {
+                solPanel.classList.remove('lg:w-[60px]', 'overflow-hidden');
+                solPanel.classList.add('lg:w-[380px]');
+                document.getElementById('solution-body').classList.remove('hidden');
+                solChevron.style.transform = 'rotate(0deg)';
+            }
+            setTimeout(resizeCanvas, 320);
+        });
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false}
+                ]
+            });
+            setT(Math.PI / 2);
+            resizeCanvas();
+        });
+    </script>
+</body>
+</html>

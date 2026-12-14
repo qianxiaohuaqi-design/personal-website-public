@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CapsWriter-Offline · Windows x64 离线语音输入工具</title>
+  <meta
+    name="description"
+    content="CapsWriter-Offline Windows x64 离线语音输入工具：长按 Caps Lock 离线说话上屏、桌面控制中心、热词纠错、字幕转写与 SenseVoice Small 本地模型引导。"
+  />
+  <link rel="icon" type="image/png" href="./capswriter_logo.png" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --accent: #ea580c;
+      --accent-hover: #c2410c;
+      --accent-amber: #f59e0b;
+      --accent-soft: #fff7ed;
+      --accent-border: #fed7aa;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 18px 44px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei UI", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(960px 420px at 82% -8%, rgba(245, 158, 11, 0.14), transparent 65%),
+        radial-gradient(720px 360px at 10% 4%, rgba(234, 88, 12, 0.08), transparent 62%),
+        var(--bg);
+      line-height: 1.65;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    code,
+    pre,
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(248, 250, 252, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand img {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .nav-links a:hover {
+      color: var(--accent);
+    }
+
+    .nav-back {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .nav-back:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 44px 0 36px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.02fr 1.18fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+    }
+
+    .pill-orange {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: #b45309;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 4.2vw, 44px);
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      font-weight: 800;
+    }
+
+    .hero-desc {
+      margin: 16px 0 0;
+      font-size: 16px;
+      color: var(--text-muted);
+      max-width: 540px;
+    }
+
+    .cta-group {
+      margin-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 11px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .btn-primary-live {
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(234, 88, 12, 0.28);
+    }
+
+    .btn-primary-live:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px rgba(234, 88, 12, 0.36);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .cta-note {
+      margin: 12px 0 0;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      font-size: 13px;
+      color: #9a3412;
+      max-width: 540px;
+    }
+
+    .hero-shot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .hero-shot-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .shot-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      padding: 2px 4px;
+      font-size: 12px;
+      color: var(--text-subtle);
+    }
+
+    .shot-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .shot-tab {
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .shot-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* Section common */
+    section {
+      padding: 36px 0;
+    }
+
+    .section-head {
+      margin-bottom: 20px;
+    }
+
+    .section-eyebrow {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    h2 {
+      margin: 4px 0 6px;
+      font-size: clamp(22px, 3vw, 28px);
+      line-height: 1.25;
+      font-weight: 800;
+    }
+
+    .section-sub {
+      margin: 0;
+      font-size: 15px;
+      color: var(--text-muted);
+    }
+
+    /* Quick start */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    .step-card h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .step-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .inline-link {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      word-break: break-all;
+    }
+
+    /* Model tree callout */
+    .model-callout {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-amber);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .model-callout code {
+      background: var(--surface-muted);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    /* Version & SHA-256 */
+    .release-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .meta-table th,
+    .meta-table td {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .meta-table tr:last-child th,
+    .meta-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .meta-table th {
+      width: 120px;
+      color: var(--text-subtle);
+      font-weight: 600;
+      padding-right: 12px;
+    }
+
+    .hash-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      word-break: break-all;
+      color: var(--text);
+    }
+
+    .hash-actions {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .btn-sm:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .copy-feedback {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ok-text);
+    }
+
+    /* FAQ */
+    .faq-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    details.faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    details.faq-item[open] {
+      border-color: var(--accent-border);
+    }
+
+    details.faq-item summary {
+      list-style: none;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    details.faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.faq-item summary::after {
+      content: "+";
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    details.faq-item[open] summary::after {
+      content: "−";
+    }
+
+    details.faq-item p {
+      margin: 10px 0 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 24px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 24px 0 36px;
+      font-size: 13px;
+      color: var(--text-subtle);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid,
+      .release-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .steps-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .nav-links .hide-mobile {
+        display: none;
+      }
+
+      .hero {
+        padding-top: 28px;
+      }
+
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .cta-group .btn {
+        width: 100%;
+      }
+
+      .meta-table th {
+        width: 96px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand">
+        <img src="./capswriter_logo.png" alt="CapsWriter Logo" />
+        <span>CapsWriter-Offline</span>
+      </a>
+      <nav class="nav-links" aria-label="页面导航">
+        <a href="#quickstart" class="hide-mobile">快速开始</a>
+        <a href="#release" class="hide-mobile">版本与校验</a>
+        <a href="#faq" class="hide-mobile">常见问题</a>
+        <a href="/works/capswriter-offline" class="nav-back">返回作品集案例</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="badge-row">
+            <span class="pill pill-orange">Windows x64 · 本地离线语音输入</span>
+            <span class="pill">v2.6.2 正式发行版</span>
+          </div>
+          <h1>按下 Caps Lock 说话，<br />松手文字直接上屏。</h1>
+          <p class="hero-desc">
+            基于开源 CapsWriter-Offline 构建的桌面控制中心版本。核心语音识别完全在本地完成，提供热键自定义、热词纠错、音视频字幕转写与可选 AI 润色。
+          </p>
+
+          <div class="cta-group">
+            <a
+              class="btn btn-primary-live"
+              href="https://github.com/qianxiaohuaqi-design/CapsWriter-Offline/releases/download/v2.6.2/CapsWriter-Offline-2.6.2-Windows-x64-Setup.exe"
+              target="_blank"
+              rel="noreferrer"
+            >
+              下载 Windows 安装包（v2.6.2 · 232.2 MiB）
+            </a>
+            <a
+              class="btn btn-secondary"
+              href="https://github.com/HaujetZhao/CapsWriter-Offline/releases/download/models/Sensevoice-Small-ONNX.zip"
+              target="_blank"
+              rel="noreferrer"
+            >
+              下载推荐模型 SenseVoice Small
+            </a>
+          </div>
+
+          <div class="cta-note">
+            <strong>发布提示：</strong>v2.6.2 安装包已发布至 <a class="inline-link" href="https://github.com/qianxiaohuaqi-design/CapsWriter-Offline/releases/tag/v2.6.2" target="_blank" rel="noreferrer">GitHub Releases</a>。开启默认润色时会使用你选中的接口和模型。安装包未签名，<strong>不含语音模型</strong>，首次使用请先下载并指定本地模型目录。
+          </div>
+        </div>
+
+        <div class="hero-shot-card">
+          <img
+            id="preview-img"
+            src="/media/capswriter/control-center-preview.png"
+            alt="CapsWriter 旧版控制中心真实界面截图"
+          />
+          <div class="shot-tabs" role="tablist" aria-label="控制中心真实页面切换">
+            <button
+              type="button"
+              class="shot-tab active"
+              data-src="/media/capswriter/control-center-preview.png"
+              data-caption="通用与交互 · 快捷键与听写状态浮层"
+            >
+              通用与交互
+            </button>
+            <button
+              type="button"
+              class="shot-tab"
+              data-src="/media/capswriter/engine-model.webp"
+              data-caption="语音识别与硬件 · 本地模型文件夹选择与校验"
+            >
+              语音识别与硬件
+            </button>
+            <button
+              type="button"
+              class="shot-tab"
+              data-src="/media/capswriter/hotwords-rules.webp"
+              data-caption="热词与替换规则 · hot.txt 与正则规则"
+            >
+              热词规则
+            </button>
+            <button
+              type="button"
+              class="shot-tab"
+              data-src="/media/capswriter/subtitle-transcribe.webp"
+              data-caption="字幕转写 · 批量生成 TXT / JSON / SRT"
+            >
+              字幕转写
+            </button>
+            <button
+              type="button"
+              class="shot-tab"
+              data-src="/media/capswriter/ai-roles.webp"
+              data-caption="AI 润色与角色 · 可选 API 与本地离线解耦"
+            >
+              AI 润色
+            </button>
+          </div>
+          <div class="shot-caption">
+            <span id="preview-caption">通用与交互 · 快捷键与听写状态浮层</span>
+            <span class="mono">Windows Native Control Center</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quickstart">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">QUICK START</div>
+          <h2>四步完成安装与首次离线听写</h2>
+          <p class="section-sub">软件本体与语音权重分离打包，配置一次后即可长期离线使用。</p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-num">01</span>
+            <h3>安装并打开控制中心</h3>
+            <p>运行 <span class="mono">CapsWriter-Offline-2.6.2-Windows-x64-Setup.exe</span> 完成当前用户安装并启动 CapsWriter。安装包不含语音模型，首次打开会直接进入控制中心。</p>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">02</span>
+            <h3>下载并解压 SenseVoice</h3>
+            <p>
+              从上游 Releases 下载推荐模型
+              <a
+                class="inline-link"
+                href="https://github.com/HaujetZhao/CapsWriter-Offline/releases/download/models/Sensevoice-Small-ONNX.zip"
+                target="_blank"
+                rel="noreferrer"
+              >Sensevoice-Small-ONNX.zip</a>
+              并解压到磁盘任意固定位置。
+            </p>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">03</span>
+            <h3>选择模型文件夹并校验</h3>
+            <p>进入「语音识别与硬件 → 选择本地模型文件夹」，选中直接包含两个 <span class="mono">.onnx</span> 文件和 <span class="mono">tokenizer.bpe.model</span> 的那一层，点击「检查并使用」。</p>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">04</span>
+            <h3>托盘完全退出并重开测试</h3>
+            <p>从系统托盘右键<strong>完全退出</strong>并重开 CapsWriter；打开记事本，按住 <span class="mono">Caps Lock</span> 说一句话，松开后查看文字自动上屏。</p>
+          </article>
+        </div>
+
+        <div class="model-callout">
+          <div>
+            <strong>目录层级核对提示：</strong>
+            请选择直接包含 <code>SenseVoice-Encoder.fp16.onnx</code>、<code>SenseVoice-CTC.fp16.onnx</code> 与 <code>tokenizer.bpe.model</code> 的那一层文件夹；选错外层嵌套目录会被拦截提示，不会覆盖原有配置。
+          </div>
+          <a
+            class="btn-sm"
+            href="https://github.com/HaujetZhao/CapsWriter-Offline/releases/tag/models"
+            target="_blank"
+            rel="noreferrer"
+          >
+            查看全部上游模型
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section id="release">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">VERSION &amp; INTEGRITY</div>
+          <h2>版本信息与 SHA-256 校验</h2>
+          <p class="section-sub">下载后建议核对 SHA-256 散列值，确保安装文件未被篡改或损坏。</p>
+        </div>
+
+        <div class="release-grid">
+          <div class="card">
+            <table class="meta-table">
+              <tbody>
+                <tr>
+                  <th>版本号</th>
+                  <td><strong>2.6.2</strong>（Windows x64 · 未签名发行版）</td>
+                </tr>
+                <tr>
+                  <th>安装文件</th>
+                  <td class="mono">CapsWriter-Offline-2.6.2-Windows-x64-Setup.exe</td>
+                </tr>
+                <tr>
+                  <th>文件大小</th>
+                  <td><span class="mono">232.20 MiB</span>（<span class="mono">243,478,710</span> 字节，不含 ASR 模型）</td>
+                </tr>
+                <tr>
+                  <th>适用系统</th>
+                  <td>Windows 10 / Windows 11 (x64) · 需要 Microsoft Edge WebView2 Runtime · 按当前用户目录安装</td>
+                </tr>
+                <tr>
+                  <th>下载渠道</th>
+                  <td><a class="inline-link" href="https://github.com/qianxiaohuaqi-design/CapsWriter-Offline/releases/tag/v2.6.2" target="_blank" rel="noreferrer">GitHub Release v2.6.2</a> · <a class="inline-link" href="https://github.com/qianxiaohuaqi-design/CapsWriter-Offline" target="_blank" rel="noreferrer">源码仓库</a></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="hash-box mono" id="installer-sha">
+              SHA-256: 9d0c9f862c8d6a6a2c1a0ce098e850cb2411fcf06be3a0a11f740a7c81f7276d
+            </div>
+            <div class="hash-actions">
+              <button type="button" class="btn-sm" id="copy-sha-btn">复制安装包 SHA-256</button>
+              <span class="copy-feedback" id="copy-sha-status" aria-live="polite"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-top: 0; font-size: 16px;">推荐模型元数据（SenseVoice Small）</h3>
+            <table class="meta-table">
+              <tbody>
+                <tr>
+                  <th>包名称</th>
+                  <td class="mono">Sensevoice-Small-ONNX.zip</td>
+                </tr>
+                <tr>
+                  <th>来源</th>
+                  <td>上游 <span class="mono">HaujetZhao/CapsWriter-Offline</span> Releases</td>
+                </tr>
+                <tr>
+                  <th>压缩包大小</th>
+                  <td class="mono">433,798,984 字节</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="hash-box mono">
+              ZIP SHA-256: 3948b5761f12db1c01d7a7e596294b43b0316aa5c7a8df77981e78573997dcbb
+            </div>
+            <p style="margin: 12px 0 0; font-size: 13px; color: var(--text-subtle);">
+              PowerShell 校验示例：<br />
+              <code style="word-break: break-all;">Get-FileHash .\CapsWriter-Offline-2.6.2-Windows-x64-Setup.exe -Algorithm SHA256</code>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">FAQ</div>
+          <h2>常见问题</h2>
+          <p class="section-sub">整理自控制中心使用说明与实际安装测试反馈。</p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>为什么安装包只有两百多 MB，打开后还需要单独下载模型？</summary>
+            <p>软件本体与动辄数百 MB 到 1.5 GB 的语音模型分离打包，日常更新软件时不必重复下载模型；用户配置和热词也独立保存在个人目录，覆盖安装或卸载后仍会保留。</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>选择模型文件夹点击「检查并使用」后，为什么需要从托盘完全退出再重开？</summary>
+            <p>ASR 语音服务端在启动阶段读取模型路径并加载权重。保存新的本地模型路径后，从系统托盘完全退出并重新启动 CapsWriter，服务端才会按新配置自动拉起识别能力。</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>不配置任何云端 API Key 可以正常使用吗？</summary>
+            <p>可以。核心离线听写、热词替换（hot.txt / hot-rule.txt）和音视频字幕转写全部在本地运行，不需要 API Key；仅在主动开启「AI 润色与角色」时需要配置 OpenAI 兼容接口。</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>v2.6.1 已保存 API 配置，为什么润色还在用原来的模型？</summary>
+            <p>请升级到 v2.6.2，在「默认 AI 润色」中确认所选接口和模型，再重新开启润色。如果旧角色还没有可用的接口，请点击「绑定所选配置」。</p>
+            <p>若暂时使用 v2.6.1，首次保存接口后，默认润色角色可能仍绑定原模型。请先暂停听写，到「默认 AI 润色」的「使用模型」切换到其他选项，再选回目标模型。如果列表中只有一个模型，请先编辑 API 配置，在「手动添加模型」中补充第二个模型，点击「加入列表」并保存，再按上述步骤切换。确认接口和模型都正确后再开启润色。</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>为什么在某些程序里按下 Caps Lock 没反应，或标点后面字符异常？</summary>
+            <p>若目标软件以管理员权限运行，会阻挡普通权限客户端监听键盘，可尝试以管理员身份启动 CapsWriter；若遇到个别 GUI 框架输入法兼容问题，可在「通用与交互 → 高级输入输出兼容性」中将该程序设为粘贴输出。</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>为什么闲置时麦克风也保持就绪状态？</summary>
+            <p>临时唤醒麦克风通常会有约 0.5 秒系统延迟，容易吞掉开口的前一两个字。持续保持麦克风采集就绪能实现“按下即说、不吞字”。若无法打开麦克风，请检查 Windows「隐私与安全性 → 麦克风」是否允许桌面应用访问。</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>未签名安装包在 Windows 上弹出安全提示怎么处理？</summary>
+            <p>v2.6.2 安装包目前未附加商业代码签名证书。下载后请先核对上方 SHA-256 散列值完全一致，再确认继续运行。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong>CapsWriter-Offline GUI</strong> · 基于开源项目
+        <a class="inline-link" href="https://github.com/HaujetZhao/CapsWriter-Offline" target="_blank" rel="noreferrer">HaujetZhao/CapsWriter-Offline</a>
+        （MIT License）二次开发
+      </div>
+      <div>
+        <a class="inline-link" href="/works/capswriter-offline">在 reina.wiki 查看完整产品复盘</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const previewImg = document.getElementById('preview-img');
+      const previewCaption = document.getElementById('preview-caption');
+      const tabs = document.querySelectorAll('.shot-tab');
+
+      tabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          tabs.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          if (previewImg && btn.dataset.src) {
+            previewImg.src = btn.dataset.src;
+          }
+          if (previewCaption && btn.dataset.caption) {
+            previewCaption.textContent = btn.dataset.caption;
+          }
+        });
+      });
+
+      const copyBtn = document.getElementById('copy-sha-btn');
+      const copyStatus = document.getElementById('copy-sha-status');
+      const shaValue = '9d0c9f862c8d6a6a2c1a0ce098e850cb2411fcf06be3a0a11f740a7c81f7276d';
+
+      if (copyBtn) {
+        copyBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(shaValue);
+            if (copyStatus) copyStatus.textContent = '已复制到剪贴板';
+          } catch {
+            if (copyStatus) copyStatus.textContent = '请手动选中上方 SHA-256 复制';
+          }
+          window.setTimeout(() => {
+            if (copyStatus) copyStatus.textContent = '';
+          }, 2200);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
